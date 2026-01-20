@@ -1,6 +1,9 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import prisma from './lib/prisma.js';
+import contactsRouter from './routes/contacts.js';
+import companiesRouter from './routes/companies.js';
+import dealsRouter from './routes/deals.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -19,10 +22,22 @@ app.get('/health', async (req: Request, res: Response) => {
   }
 });
 
-// API routes placeholder
+// API info
 app.get('/api', (req: Request, res: Response) => {
-  res.json({ message: 'CRM API v1.0' });
+  res.json({
+    message: 'CRM API v1.0',
+    endpoints: {
+      contacts: '/api/contacts',
+      companies: '/api/companies',
+      deals: '/api/deals',
+    }
+  });
 });
+
+// API routes
+app.use('/api/contacts', contactsRouter);
+app.use('/api/companies', companiesRouter);
+app.use('/api/deals', dealsRouter);
 
 // 404 handler
 app.use((req: Request, res: Response) => {
