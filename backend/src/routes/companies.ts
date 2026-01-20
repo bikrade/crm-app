@@ -9,15 +9,24 @@ router.get('/', async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
+    const search = (req.query.search as string)?.trim();
+
+    const where = search ? {
+      OR: [
+        { name: { contains: search } },
+        { industry: { contains: search } },
+      ],
+    } : {};
 
     const [companies, total] = await Promise.all([
       prisma.company.findMany({
+        where,
         skip,
         take: limit,
         include: { _count: { select: { contacts: true, deals: true } } },
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.company.count(),
+      prisma.company.count({ where }),
     ]);
 
     res.json({

@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { contactsApi, companiesApi } from '../services/api';
 import type { Contact, Company, CreateContactInput } from '../types';
+
+// Debounce hook
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
 
 export default function Contacts() {
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -11,16 +21,12 @@ export default function Contacts() {
   const [showModal, setShowModal] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 300);
 
-  useEffect(() => {
-    loadContacts();
-    loadCompanies();
-  }, [page]);
-
-  async function loadContacts() {
+  const loadContacts = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await contactsApi.list(page, 10);
+      const response = await contactsApi.list(page, 10, debouncedSearch || undefined);
       setContacts(response.data);
       setTotalPages(response.pagination.totalPages);
     } catch (err) {
@@ -28,7 +34,15 @@ export default function Contacts() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, debouncedSearch]);
+
+  useEffect(() => {
+    loadContacts();
+  }, [loadContacts]);
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
 
   async function loadCompanies() {
     try {
@@ -59,13 +73,10 @@ export default function Contacts() {
     setShowModal(true);
   }
 
-  const filteredContacts = contacts.filter((contact) => {
-    const fullName = `${contact.firstName} ${contact.lastName}`.toLowerCase();
-    return (
-      fullName.includes(searchTerm.toLowerCase()) ||
-      contact.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  });
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
 
   return (
     <div className="p-8">
@@ -109,14 +120,14 @@ export default function Contacts() {
                   Loading...
                 </td>
               </tr>
-            ) : filteredContacts.length === 0 ? (
+            ) : contacts.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
                   No contacts found
                 </td>
               </tr>
             ) : (
-              filteredContacts.map((contact) => (
+              contacts.map((contact) => (
                 <tr key={contact.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     {contact.firstName} {contact.lastName}

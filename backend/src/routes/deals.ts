@@ -12,8 +12,15 @@ router.get('/', async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
     const stage = req.query.stage as string;
+    const search = (req.query.search as string)?.trim();
 
-    const where = stage && VALID_STAGES.includes(stage) ? { stage } : {};
+    const where: Record<string, unknown> = {};
+    if (stage && VALID_STAGES.includes(stage)) {
+      where.stage = stage;
+    }
+    if (search) {
+      where.title = { contains: search };
+    }
 
     const [deals, total] = await Promise.all([
       prisma.deal.findMany({

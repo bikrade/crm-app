@@ -36,8 +36,11 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 // Contacts API
 export const contactsApi = {
-  list: (page = 1, limit = 10) =>
-    request<PaginatedResponse<Contact>>(`/contacts?page=${page}&limit=${limit}`),
+  list: (page = 1, limit = 10, search?: string) => {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search) params.set('search', search);
+    return request<PaginatedResponse<Contact>>(`/contacts?${params}`);
+  },
 
   get: (id: string) => request<Contact>(`/contacts/${id}`),
 
@@ -59,8 +62,11 @@ export const contactsApi = {
 
 // Companies API
 export const companiesApi = {
-  list: (page = 1, limit = 10) =>
-    request<PaginatedResponse<Company>>(`/companies?page=${page}&limit=${limit}`),
+  list: (page = 1, limit = 10, search?: string) => {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search) params.set('search', search);
+    return request<PaginatedResponse<Company>>(`/companies?${params}`);
+  },
 
   get: (id: string) => request<Company>(`/companies/${id}`),
 
@@ -82,9 +88,10 @@ export const companiesApi = {
 
 // Deals API
 export const dealsApi = {
-  list: (page = 1, limit = 10, stage?: DealStage) => {
+  list: (page = 1, limit = 10, stage?: DealStage, search?: string) => {
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (stage) params.set('stage', stage);
+    if (search) params.set('search', search);
     return request<PaginatedResponse<Deal>>(`/deals?${params}`);
   },
 

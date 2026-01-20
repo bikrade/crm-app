@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { companiesApi } from '../services/api';
 import type { Company, CreateCompanyInput } from '../types';
+
+// Debounce hook
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
 
 export default function Companies() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -11,15 +21,12 @@ export default function Companies() {
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 300);
 
-  useEffect(() => {
-    loadCompanies();
-  }, [page]);
-
-  async function loadCompanies() {
+  const loadCompanies = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await companiesApi.list(page, 10);
+      const response = await companiesApi.list(page, 10, debouncedSearch || undefined);
       setCompanies(response.data);
       setTotalPages(response.pagination.totalPages);
     } catch (err) {
@@ -27,7 +34,16 @@ export default function Companies() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, debouncedSearch]);
+
+  useEffect(() => {
+    loadCompanies();
+  }, [loadCompanies]);
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
 
   async function handleDelete(id: string) {
     if (!confirm('Are you sure you want to delete this company?')) return;
@@ -57,11 +73,6 @@ export default function Companies() {
     setEditingCompany(company);
     setShowModal(true);
   }
-
-  const filteredCompanies = companies.filter((company) =>
-    company.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (company.industry?.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
 
   return (
     <div className="p-8">
@@ -105,14 +116,14 @@ export default function Companies() {
                   Loading...
                 </td>
               </tr>
-            ) : filteredCompanies.length === 0 ? (
+            ) : companies.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
                   No companies found
                 </td>
               </tr>
             ) : (
-              filteredCompanies.map((company) => (
+              companies.map((company) => (
                 <tr key={company.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium">
                     <button

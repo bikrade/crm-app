@@ -27,7 +27,7 @@ services:
     container_name: crm-frontend-dev
     command: npm run dev -- --host
     environment:
-      - VITE_API_URL=http://backend:3000
+      - VITE_API_URL=http://localhost:3000
     volumes:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public
